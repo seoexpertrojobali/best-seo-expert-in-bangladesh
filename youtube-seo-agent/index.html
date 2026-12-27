@@ -3620,6 +3620,13 @@ window.runResearch=async function(){
  var alphaSeeds=letters.map(function(l){return niche+' '+l});
  var r3=await batches(alphaSeeds,4,function(s){return suggest(s,'youtube')});
  r3.forEach(function(l){addAll(l,'youtube-alpha')});
+ progress('ধাপ ৩.৫/৫: Short keyword seed — ছোট tag খোঁজা হচ্ছে',Object.keys(pool).length+'টা keyword');
+ var shortSeeds=[];
+ coreWords.forEach(function(w){shortSeeds.push(w);letters.forEach(function(l){shortSeeds.push(w+' '+l)})});
+ if(coreWords.length>1){var pair=coreWords.slice(0,2).join(' ');shortSeeds.push(pair);
+  letters.forEach(function(l){shortSeeds.push(pair+' '+l)})}
+ var rShort=await batches(shortSeeds,6,function(s){return suggest(s,'youtube')});
+ rShort.forEach(function(l){addAll(l,'youtube-short')});
  progress('ধাপ ৪/৫: Competitor video যাচাই হচ্ছে',Object.keys(pool).length+'টা keyword থেকে best বাছা হবে');
  var compText='Competitor analysis: public source থেকে এখন data পাওয়া যায়নি (honest fallback) — invented number দেওয়া হয়নি।';
  try{
@@ -3653,7 +3660,7 @@ window.runResearch=async function(){
   brands.forEach(function(b){if(p.indexOf(b)>=0&&niche.indexOf(b)<0)s-=12});
   if(p.length>55)s-=10;
   return s;}
- var cands=Object.keys(pool).filter(relevant).sort(function(a,b){return score(b)-score(a)});
+ var cands=Object.keys(pool).filter(relevant).filter(function(p){return p!==niche&&(!intent||p!==niche+' '+intent)}).sort(function(a,b){return score(b)-score(a)});
  progress('ধাপ ৫/৫: Best ১ keyword বাছা + package তৈরি হচ্ছে',cands.length+'টা relevant keyword যাচাই শেষ');
  /* honour minimum real-research time with more alphabet work on top candidate */
  while(Date.now()-start<30000&&cands.length){
@@ -3661,7 +3668,7 @@ window.runResearch=async function(){
   var more=letters.slice(0,13).map(function(l){return topCore+' '+l});
   var r4=await batches(more,4,function(s){return suggest(s,'google')});
   r4.forEach(function(l){addAll(l,'google-alpha')});
-  cands=Object.keys(pool).filter(relevant).sort(function(a,b){return score(b)-score(a)});
+  cands=Object.keys(pool).filter(relevant).filter(function(p){return p!==niche&&(!intent||p!==niche+' '+intent)}).sort(function(a,b){return score(b)-score(a)});
   progress('ধাপ ৫/৫: আরো যাচাই চলছে (real research)',Object.keys(pool).length+'টা keyword, best এখন: '+(cands[0]||'—'));
   if(Date.now()-start>=30000)break;
   await sleep(1200);
