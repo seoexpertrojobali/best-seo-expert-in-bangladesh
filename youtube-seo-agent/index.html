@@ -3647,8 +3647,8 @@ window.runResearch=async function(){
   if(words>=3&&words<=5)s+=18;else if(words===2)s+=6;else if(words===6)s+=8;else s-=10;
   ['bangla','for beginners','step by step','tutorial','guide','how to','free','2026','complete','easy','practical','examples','checklist'].forEach(function(k){if(p.indexOf(k)>=0)s+=7});
   if(intent&&p.indexOf(intent)>=0)s+=10;
-  if(p===niche)s-=35;
-  if(intent&&p===niche+' '+intent)s-=28;
+  if(p===niche)s-=90;
+  if(intent&&p===niche+' '+intent)s-=70;
   if(p===niche+' bangla')s-=5;
   brands.forEach(function(b){if(p.indexOf(b)>=0&&niche.indexOf(b)<0)s-=12});
   if(p.length>55)s-=10;
@@ -3679,8 +3679,10 @@ window.runResearch=async function(){
   for(var trial=0;trial<800;trial++){
    var tags=[best];var shuffled=list.slice(1);
    /* deterministic pseudo-shuffle by trial */
-   shuffled.sort(function(a,b){return (score(b)/(b.length+8)+((b.length*13+trial*29)%7))-(score(a)/(a.length+8)+((a.length*13+trial*29)%7))});
-   if(trial===0)shuffled=list.slice(1);
+   var mode=trial%3;
+   if(mode===0)shuffled=list.slice(1);
+   else if(mode===1)shuffled.sort(function(a,b){return a.length-b.length||score(b)-score(a)});
+   else shuffled.sort(function(a,b){return (score(b)/(b.length+8)+((b.length*13+trial*29)%7))-(score(a)/(a.length+8)+((a.length*13+trial*29)%7))});
    for(var i=0;i<shuffled.length&&tags.length<30;i++){
     var t=shuffled[i];if(tags.indexOf(t)>=0)continue;
     var len=tags.join(', ').length+2+t.length;
