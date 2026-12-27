@@ -3669,13 +3669,17 @@ window.runResearch=async function(){
  if(!cands.length){outEl.innerHTML='<p>কোনো verified keyword পাওয়া যায়নি — আবার try করুন। Fake result দেওয়া হয়নি।</p>';return;}
  var best=cands[0];
  /* tags: evidenced pool only, fit 25-30 / 480-498 */
- var tagCands=[best].concat(cands.filter(function(c){return c!==best}));
+ var tagPool=Object.keys(pool).filter(function(p){
+  if(banned.some(function(b){return p.indexOf(b)>=0&&niche.indexOf(b)<0}))return false;
+  return coreWords.some(function(w){return p.indexOf(w)>=0})&&p.split(' ').length<=6;})
+  .sort(function(a,b){return score(b)-score(a)});
+ var tagCands=[best].concat(tagPool.filter(function(c){return c!==best}));
  function fitTags(list){
   var bestFit=null;
-  for(var trial=0;trial<400;trial++){
+  for(var trial=0;trial<800;trial++){
    var tags=[best];var shuffled=list.slice(1);
    /* deterministic pseudo-shuffle by trial */
-   shuffled.sort(function(a,b){return ((a.length*31+trial*17)%97)-((b.length*31+trial*17)%97)||score(b)-score(a)});
+   shuffled.sort(function(a,b){return (score(b)/(b.length+8)+((b.length*13+trial*29)%7))-(score(a)/(a.length+8)+((a.length*13+trial*29)%7))});
    if(trial===0)shuffled=list.slice(1);
    for(var i=0;i<shuffled.length&&tags.length<30;i++){
     var t=shuffled[i];if(tags.indexOf(t)>=0)continue;
@@ -3741,9 +3745,9 @@ window.runResearch=async function(){
   +'<h4 style="margin:0 0 6px;font-size:20px;color:#14532d">🏆 Best Target Keyword</h4>'
   +'<div style="font-size:24px;font-weight:800;margin-bottom:12px">'+esc(tc(best))+'</div>'
   +'<div style="position:relative;width:100%;aspect-ratio:16/9;background:#052e16;border-radius:12px;overflow:hidden">'
-  +'<img src="'+esc(thumbUrl)+'" alt="AI thumbnail" style="width:100%;height:100%;object-fit:cover;display:block">'
-  +'<div style="position:absolute;left:4%;top:18%;width:52%;color:#fff;font-weight:900;font-size:clamp(22px,5.2vw,54px);line-height:1.05;text-shadow:3px 3px 0 #000,-2px -2px 0 #000,2px -2px 0 #000,-2px 2px 0 #000">'+esc(thumbText)+'</div>'
-  +'<div style="position:absolute;left:4%;bottom:8%;background:#facc15;color:#111;font-weight:800;padding:4px 12px;border-radius:8px;font-size:clamp(12px,2.4vw,22px)">BANGLA TUTORIAL 2026</div>'
+  +'<img src="'+esc(thumbUrl)+'" alt="AI thumbnail" style="width:100%;height:100%;object-fit:cover;display:block;transform:scale(1.09)">'
+  +'<div style="position:absolute;left:4%;top:10%;width:50%;color:#fff;font-weight:900;font-size:clamp(20px,4.6vw,48px);line-height:1.05;text-shadow:3px 3px 0 #000,-2px -2px 0 #000,2px -2px 0 #000,-2px 2px 0 #000">'+esc(thumbText)+'</div>'
+  +'<div style="position:absolute;left:4%;bottom:4%;background:#facc15;color:#111;font-weight:800;padding:4px 12px;border-radius:8px;font-size:clamp(12px,2.4vw,22px)">BANGLA TUTORIAL 2026</div>'
   +'</div>'
   +'<p style="color:#555;margin:10px 0">Thumbnail image তৈরি হতে কয়েক সেকেন্ড লাগতে পারে — expressive real person + bold text, emoji নয়।</p>'
   +'<a href="'+esc(thumbUrl)+'" target="_blank" rel="noopener"><button type="button">Download Thumbnail Image</button></a> '
