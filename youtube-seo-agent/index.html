@@ -3738,11 +3738,11 @@ window.runResearch=async function(){
   +'. Feature a close-up of a highly expressive real person ONLY on the right half of the frame, face large, with '
   +mood+', intense exaggerated facial expression matching the topic. Place 1-2 relevant objects related to '
   +best+' in a softly blurred background. Dramatic studio rim lighting, vibrant high-contrast colors, '
-  +'photorealistic 8k style, leave the entire left 45% clean empty dark space for big text, person must not enter the left half. No text in the image, no emoji, no watermark.';
+  +'photorealistic real human photograph, NOT cartoon, NOT anime, NOT robot, NOT illustration, face fills right third of frame, eyes in upper third, complementary high-contrast colors, single context object only, leave the entire left 45% clean empty dark space for big text, person must not enter the left half. No text in the image, no emoji, no watermark.';
  var thumbUrl='https://image.pollinations.ai/prompt/'+encodeURIComponent(prompt)
   +'?width=1280&height=720&nologo=true&seed='+Math.floor(Math.random()*99999);
  var thumbWords=tc(best).toUpperCase().split(' ');
- var thumbText=thumbWords.slice(0,4).join(' ');
+ var thumbText=thumbWords.slice(0,3).join(' ');
  var sections=[
   ['🏆 Best Target Keyword',best+'\n\n'+evidence],
   ['Title ('+title.length+' chars)',title],
