@@ -3758,7 +3758,7 @@ window.runResearch=async function(){
   +'<h4 style="margin:0 0 6px;font-size:20px;color:#14532d">🏆 Best Target Keyword</h4>'
   +'<div style="font-size:24px;font-weight:800;margin-bottom:12px">'+esc(tc(best))+'</div>'
   +'<div style="position:relative;width:100%;aspect-ratio:16/9;background:#052e16;border-radius:12px;overflow:hidden">'
-  +'<img src="'+esc(thumbUrl)+'" alt="AI thumbnail" style="width:100%;height:100%;object-fit:cover;display:block;transform:scale(1.09)">'
+  +'<img id="ytThumbImg" alt="AI thumbnail" style="width:100%;height:100%;object-fit:cover;display:block;transform:scale(1.09)">'
   +'<div style="position:absolute;left:4%;top:10%;width:50%;color:#fff;font-weight:900;font-size:clamp(20px,4.6vw,48px);line-height:1.05;text-shadow:3px 3px 0 #000,-2px -2px 0 #000,2px -2px 0 #000,-2px 2px 0 #000">'+esc(thumbText)+'</div>'
   +'<div style="position:absolute;left:4%;bottom:4%;background:#facc15;color:#111;font-weight:800;padding:4px 12px;border-radius:8px;font-size:clamp(12px,2.4vw,22px)">BANGLA TUTORIAL 2026</div>'
   +'</div>'
@@ -3779,6 +3779,24 @@ window.runResearch=async function(){
  var pb=$('ytThumbPromptBtn');
  if(pb)pb.addEventListener('click',function(){
   if(navigator.clipboard)navigator.clipboard.writeText(prompt);pb.textContent='Copied ✓';});
+ /* thumbnail retry: busy placeholder is small; require real image blob */
+ (async function(){
+  var img=$('ytThumbImg');if(!img)return;
+  var models=['flux','turbo','flux','turbo'];
+  for(var a=0;a<4;a++){
+   try{
+    var u='https://image.pollinations.ai/prompt/'+encodeURIComponent(prompt)
+     +'?width=1280&height=720&nologo=true&model='+models[a]+'&seed='+(1000+Math.floor(Math.random()*90000));
+    var r=await fetch(u);if(!r.ok)continue;
+    var blob=await r.blob();
+    if(blob.size>35000){img.src=URL.createObjectURL(blob);
+     var dl2=document.querySelector('a[href^="https://image.pollinations"]');
+     if(dl2)dl2.href=u;return;}
+   }catch(e){}
+   await new Promise(function(res){setTimeout(res,2500)});
+  }
+  img.src=thumbUrl;
+ })();
  var bk=$('bestKw');if(bk)bk.textContent=best;
  var bc=$('bestCard');if(bc){bc.classList.remove('hidden');bc.style.display='';}
  outEl.scrollIntoView({behavior:'smooth'});
