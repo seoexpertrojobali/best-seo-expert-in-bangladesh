@@ -3641,11 +3641,15 @@ window.runResearch=async function(){
     vids.forEach(function(v){addAll(v.tags||[],'competitor-tags')});}}
  }catch(e){}
  /* scoring */
- var banned=['meaning','definition','jobs','job circular','salary','download','apk','login','movie','song','lyrics','near me','coupon','recharge','dating','casino','betting','wallpaper','ringtone'];
+ var banned=['meaning','definition','jobs','job circular','salary','download','apk','login','movie','film','song','gana','gaana','music video','bhajan','qawwali','naat','hamd','natok','drama','comedy','cartoon','funny video','vlog','serial','trailer','teaser','whatsapp status','lyrics','karaoke','dance','gaming','gameplay','mp3','ringtone','near me','coupon','recharge','dating','casino','betting','wallpaper'];
+ var genericWords=['youtube','video','channel','online','free','best','new','bangla','tutorial','guide','tips','course'];
+ var meaningfulWords=coreWords.filter(function(w){return genericWords.indexOf(w)<0});
  var brands=['semrush','ahrefs','vidiq','tubebuddy','moz','ubersuggest','mangools'];
  function relevant(p){
-  if(banned.some(function(b){return p.indexOf(b)>=0&&niche.indexOf(b)<0}))return false;
+  if(banned.some(function(b){return (' '+p+' ').indexOf(' '+b+' ')>=0&&niche.indexOf(b)<0}))return false;
   var hit=coreWords.filter(function(w){return p.indexOf(w)>=0}).length;
+  var mHit=meaningfulWords.filter(function(w){return p.indexOf(w)>=0}).length;
+  if(meaningfulWords.length&&mHit<1)return false;
   return hit>=Math.min(2,coreWords.length)||hit>=1&&coreWords.length===1;}
  function score(p){
   var d=pool[p];var words=p.split(' ').length;var s=0;
@@ -3654,6 +3658,7 @@ window.runResearch=async function(){
   if(words>=3&&words<=5)s+=18;else if(words===2)s+=6;else if(words===6)s+=8;else s-=10;
   ['bangla','for beginners','step by step','tutorial','guide','how to','free','2026','complete','easy','practical','examples','checklist'].forEach(function(k){if(p.indexOf(k)>=0)s+=7});
   if(intent&&p.indexOf(intent)>=0)s+=10;
+  meaningfulWords.forEach(function(w){if(p.indexOf(w)>=0)s+=14});
   if(p===niche)s-=90;
   if(intent&&p===niche+' '+intent)s-=70;
   if(p===niche+' bangla')s-=5;
@@ -3676,19 +3681,20 @@ window.runResearch=async function(){
  if(!cands.length){outEl.innerHTML='<p>কোনো verified keyword পাওয়া যায়নি — আবার try করুন। Fake result দেওয়া হয়নি।</p>';return;}
  var best=cands[0];
  /* tags: evidenced pool only, fit 25-30 / 480-498 */
- var tagPool=Object.keys(pool).filter(function(p){
-  if(banned.some(function(b){return p.indexOf(b)>=0&&niche.indexOf(b)<0}))return false;
-  return coreWords.some(function(w){return p.indexOf(w)>=0})&&p.split(' ').length<=6;})
-  .sort(function(a,b){return score(b)-score(a)});
+ function makeTagPool(){return Object.keys(pool).filter(function(p){
+  return relevant(p)&&p.split(' ').length<=7;})
+  .sort(function(a,b){return score(b)-score(a)});}
+ var tagPool=makeTagPool();
  var tagCands=[best].concat(tagPool.filter(function(c){return c!==best}));
  function fitTags(list){
   var bestFit=null;
-  for(var trial=0;trial<800;trial++){
+  for(var trial=0;trial<1600;trial++){
    var tags=[best];var shuffled=list.slice(1);
    /* deterministic pseudo-shuffle by trial */
-   var mode=trial%3;
+   var mode=trial%4;
    if(mode===0)shuffled=list.slice(1);
    else if(mode===1)shuffled.sort(function(a,b){return a.length-b.length||score(b)-score(a)});
+   else if(mode===2)shuffled.sort(function(a,b){return b.length-a.length||score(b)-score(a)});
    else shuffled.sort(function(a,b){return (score(b)/(b.length+8)+((b.length*13+trial*29)%7))-(score(a)/(a.length+8)+((a.length*13+trial*29)%7))});
    for(var i=0;i<shuffled.length&&tags.length<30;i++){
     var t=shuffled[i];if(tags.indexOf(t)>=0)continue;
@@ -3711,7 +3717,21 @@ window.runResearch=async function(){
    if(!bestFit||dist<bestFit.dist)bestFit={tags:tags,chars:chars,ok:ok,dist:dist};
    if(ok)break;}
   return bestFit;}
- var fit=fitTags(tagCands);var tags=fit.tags;var tagText=tags.join(', ');
+ var fit=fitTags(tagCands);
+ if(!fit.ok){
+  progress('ধাপ ৫/৫: Tag package ঠিক করতে আরো আসল keyword আনা হচ্ছে',tagPool.length+'টা relevant tag, আরো যাচাই চলছে');
+  var extraSeeds=[];
+  [best,niche+' bangla',niche+' tutorial',meaningfulWords.join(' ')||niche].forEach(function(base){
+   letters.forEach(function(l){extraSeeds.push(base+' '+l)});});
+  var rExtra=await batches(extraSeeds,6,function(s){return suggest(s,'youtube')});
+  rExtra.forEach(function(l){addAll(l,'youtube-extra')});
+  var rExtraG=await batches(extraSeeds.slice(0,52),6,function(s){return suggest(s,'google')});
+  rExtraG.forEach(function(l){addAll(l,'google-extra')});
+  tagPool=makeTagPool();
+  tagCands=[best].concat(tagPool.filter(function(c){return c!==best}));
+  fit=fitTags(tagCands);
+ }
+ var tags=fit.tags;var tagText=tags.join(', ');
  /* title: keyword + power word, emotional only if fits */
  var title=tc(best)+': Complete Step-by-Step Guide';
  if(title.length<60)title+=' for Beginners';
@@ -3754,7 +3774,6 @@ window.runResearch=async function(){
  var thumbWords=tc(best).toUpperCase().split(' ');
  var thumbText=thumbWords.slice(0,3).join(' ');
  var sections=[
-  ['🏆 Best Target Keyword',best+'\n\n'+evidence],
   ['Title ('+title.length+' chars)',title],
   ['Description',desc],
   ['Hashtags (exactly 3)',hashtags.join(' ')],
@@ -3766,14 +3785,13 @@ window.runResearch=async function(){
  /* thumbnail first, best keyword above it */
  html+='<section style="border:2px solid #16a34a;border-radius:18px;padding:20px;margin:18px 0;background:linear-gradient(180deg,#fff,#f0fdf4);box-shadow:0 8px 24px rgba(22,163,74,.14)">'
   +'<h4 style="margin:0 0 6px;font-size:20px;color:#14532d">🏆 Best Target Keyword</h4>'
-  +'<div style="font-size:24px;font-weight:800;margin-bottom:12px">'+esc(tc(best))+'</div>'
+  +'<div style="font-size:24px;font-weight:800;margin-bottom:6px">'+esc(tc(best))+'</div>'
+  +'<p style="color:#555;margin:0 0 12px">'+esc(evidence)+'</p>'
   +'<div style="position:relative;width:100%;aspect-ratio:16/9;background:linear-gradient(120deg,#facc15 0%,#f97316 45%,#7c3aed 100%);border-radius:12px;overflow:hidden">'
-  +'<img id="ytThumbImg" src="'+thumbUrl+'" alt="AI thumbnail" style="position:absolute;right:0;top:0;width:52%;height:100%;object-fit:cover;object-position:center;display:block">'
-  +'<div style="position:absolute;left:4%;top:10%;width:50%;color:#fff;font-weight:900;font-size:clamp(24px,5.4vw,58px);line-height:1.02;text-shadow:4px 4px 0 #4c1d95,-2px -2px 0 #4c1d95,2px -2px 0 #4c1d95,-2px 2px 0 #4c1d95">'+esc(thumbText)+'</div>'
-  +'<div style="position:absolute;left:4%;bottom:4%;background:#facc15;color:#111;font-weight:800;padding:4px 12px;border-radius:8px;font-size:clamp(12px,2.4vw,22px)">BANGLA TUTORIAL 2026</div>'
+  +'<img id="ytThumbImg" src="'+thumbUrl+'" alt="AI thumbnail" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;display:block">'
   +'</div>'
-  +'<p style="color:#555;margin:10px 0">Thumbnail image তৈরি হতে কয়েক সেকেন্ড লাগতে পারে — expressive real person + bold text, emoji নয়।</p>'
-  +'<a href="'+esc(thumbUrl)+'" target="_blank" rel="noopener"><button type="button">Download Thumbnail Image</button></a> '
+  +'<p id="ytThumbStatus" style="color:#555;margin:10px 0">Thumbnail তৈরি হচ্ছে — real person ডানে, বড় লেখা বামে, 1280×720।</p>'
+  +'<a id="ytThumbDownload" href="'+esc(thumbUrl)+'" download="youtube-thumbnail.png"><button type="button">Download Thumbnail Image (1280×720)</button></a> '
   +'<button type="button" id="ytThumbPromptBtn">Copy AI Image Prompt</button></section>';
  sections.forEach(function(sec,i){
   html+='<section style="border:2px solid #16a34a;border-radius:18px;padding:20px;margin:18px 0;background:linear-gradient(180deg,#fff,#f0fdf4);box-shadow:0 8px 24px rgba(22,163,74,.14)">'
@@ -3781,6 +3799,48 @@ window.runResearch=async function(){
   +'<div style="white-space:pre-wrap;word-break:break-word">'+esc(sec[1])+'</div>'
   +'<button type="button" data-ytcopy="'+i+'" style="margin-top:12px">Copy</button></section>';});
  outEl.innerHTML=html;
+ /* composite thumbnail: gradient + person right + big text left + badge,
+    so Download gives the full 1280x720 thumbnail, not only the photo */
+ window.__thumbReady=false;
+ (function(){
+  var img=new Image();
+  img.onload=function(){
+   try{
+    var cv=document.createElement('canvas');cv.width=1280;cv.height=720;
+    var ctx=cv.getContext('2d');
+    var gr=ctx.createLinearGradient(0,0,1280,720);
+    gr.addColorStop(0,'#facc15');gr.addColorStop(.45,'#f97316');gr.addColorStop(1,'#7c3aed');
+    ctx.fillStyle=gr;ctx.fillRect(0,0,1280,720);
+    /* person right 52%, cover crop */
+    var dx=614,dw=666,dh=720,scale=Math.max(dw/img.width,dh/img.height);
+    var sw=dw/scale,sh=dh/scale,sx=(img.width-sw)/2,sy=Math.max(0,(img.height-sh)*0.18);
+    ctx.drawImage(img,sx,sy,sw,sh,dx,0,dw,dh);
+    /* big text left, never overlapping person */
+    var words=thumbText.split(' ').filter(Boolean).slice(0,3);
+    var size=124;ctx.textBaseline='alphabetic';
+    function setFont(){ctx.font='900 '+size+'px Arial, sans-serif';}
+    setFont();
+    while(size>44&&words.some(function(w){return ctx.measureText(w).width>540})){size-=6;setFont();}
+    ctx.lineJoin='round';ctx.strokeStyle='#4c1d95';ctx.lineWidth=Math.max(8,size/8);
+    ctx.fillStyle='#ffffff';ctx.shadowColor='rgba(76,29,149,.55)';ctx.shadowBlur=0;ctx.shadowOffsetX=6;ctx.shadowOffsetY=6;
+    var y=92+size;
+    words.forEach(function(w){ctx.strokeText(w,56,y);ctx.fillText(w,56,y);y+=size*1.04;});
+    ctx.shadowOffsetX=0;ctx.shadowOffsetY=0;
+    /* badge */
+    ctx.fillStyle='#facc15';
+    if(ctx.roundRect){ctx.beginPath();ctx.roundRect(56,596,540,66,14);ctx.fill();}
+    else ctx.fillRect(56,596,540,66);
+    ctx.fillStyle='#111111';ctx.font='800 38px Arial, sans-serif';ctx.textAlign='center';
+    ctx.fillText('BANGLA TUTORIAL 2026',56+270,596+45);ctx.textAlign='left';
+    var data=cv.toDataURL('image/png');
+    var im=$('ytThumbImg');if(im)im.src=data;
+    var dl=$('ytThumbDownload');if(dl){dl.href=data;dl.setAttribute('download','youtube-thumbnail-1280x720.png');}
+    var st=$('ytThumbStatus');if(st)st.textContent='Thumbnail ready — real person ডানে, বড় লেখা বামে, 1280×720 PNG download হবে।';
+    window.__thumbReady=true;window.__thumbSize='1280x720';
+   }catch(e){var st2=$('ytThumbStatus');if(st2)st2.textContent='Thumbnail composite তৈরি হয়নি — আবার Research করুন।';}
+  };
+  img.src=thumbUrl;
+ })();
  outEl.querySelectorAll('[data-ytcopy]').forEach(function(btn){
   btn.addEventListener('click',function(){
    var t=sections[+btn.getAttribute('data-ytcopy')][1];
