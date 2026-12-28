@@ -3708,8 +3708,9 @@ var r4=await batches(more,3,function(s){return suggest(s,'google')});
   var words=p.split(' ');
   if(words.length>6)return false;
   /* tags may be broader than best keyword: meaningful word, or youtube/video with a topic word */
-  var tagJunk=['app','mix','subject','jobs','job','salary','meaning','definition','pdf','download','apk','login','near me','agency','company','course fee','admission','exam','question','mcq','syllabus','book','notes','gaan','gana','music','value','share','trading','myopia','theory','english','ai','editing','ideas','expert','in 2026'];
+  var tagJunk=['app','mix','subject','jobs','job','salary','meaning','definition','pdf','download','apk','login','near me','agency','company','course fee','admission','exam','question','mcq','syllabus','book','notes','gaan','gana','music','value','share','trading','myopia','theory','english','ai','editing','ideas','expert','in 2026','dj','boy','sobi','cinema','store','guy','ki','tv','movie','song','natok','funny','vlog','status','download','free download'];
   if(tagJunk.some(function(b){return (' '+p+' ').indexOf(' '+b+' ')>=0&&niche.indexOf(b)<0}))return false;
+  if(/\bmarket\b/.test(p)&&p.indexOf('marketing')<0)return false;
   var mHit=meaningfulWords.some(function(w){return p.indexOf(w)>=0});
   var topicHit=['seo','marketing','digital','social media','ads','advertising','promotion','branding','business','channel growth','views','subscribers','tutorial','bangla'].some(function(w){return p.indexOf(w)>=0});
   var contextHit=['youtube','video','bangla','tutorial','strategy','promotion','ads','seo','digital','social','channel','views','subscribers','business','branding','tips','guide','beginners','growth','lead','email','content','online','facebook','instagram'].some(function(w){return (' '+p+' ').indexOf(' '+w+' ')>=0||p.indexOf(w+' ')===0});
@@ -3718,72 +3719,43 @@ var r4=await batches(more,3,function(s){return suggest(s,'google')});
  var tagPool=makeTagPool();
  var tagCands=[best].concat(tagPool.filter(function(c){return c!==best}));
  function fitTags(list){
-  var poolList=list.slice(1);
-  function charsOf(tags){return tags.join(', ').length;}
-  function evaluate(tags){
-   var chars=charsOf(tags);
-   var ok=tags.length>=25&&tags.length<=30&&chars>=480&&chars<=498;
-   var dist=ok?0:(Math.abs(489-chars)+Math.max(0,25-tags.length)*40+Math.max(0,tags.length-30)*40);
-   return {tags:tags.slice(),chars:chars,ok:ok,dist:dist};}
-  function improve(tags){
-   tags=tags.slice();
-   /* reach 25 tags first with shortest evidenced tags */
-   var byShort=poolList.slice().sort(function(a,b){return a.length-b.length||score(b)-score(a)});
-   for(var i=0;i<byShort.length&&tags.length<25;i++){
-    if(tags.indexOf(byShort[i])<0&&charsOf(tags)+2+byShort[i].length<=498)tags.push(byShort[i]);}
-   /* if still under 25, swap a long tag for two short ones */
-   for(var guard=0;guard<40&&tags.length<25;guard++){
-    var sortedIn=tags.slice(1).sort(function(a,b){return b.length-a.length});
-    var done=false;
-    for(var ii=0;ii<sortedIn.length&&!done;ii++){
-     var shorts=byShort.filter(function(t){return tags.indexOf(t)<0});
-     for(var a=0;a<shorts.length&&!done;a++)for(var b=a+1;b<shorts.length;b++){
-      var trial=tags.filter(function(t){return t!==sortedIn[ii]}).concat([shorts[a],shorts[b]]);
-      if(charsOf(trial)<=498){tags=trial;done=true;break;}}}
-    if(!done)break;}
-   /* raise chars into 480-498 with smallest-gain swaps */
-   for(var g2=0;g2<80&&charsOf(tags)<480;g2++){
-    var cur=charsOf(tags);var bestSwap=null;
-    tags.slice(1).forEach(function(inT){
-     poolList.forEach(function(outT){
-      if(tags.indexOf(outT)>=0)return;
-      var gain=outT.length-inT.length;
-      if(gain>0&&cur+gain<=498&&(!bestSwap||gain<bestSwap.gain))bestSwap={inT:inT,outT:outT,gain:gain};});});
-    if(bestSwap){tags[tags.indexOf(bestSwap.inT)]=bestSwap.outT;continue;}
-    /* no swap fits: add a tag if count allows */
-    var addable=byShort.filter(function(t){return tags.indexOf(t)<0&&cur+2+t.length<=498});
-    if(tags.length<30&&addable.length){tags.push(addable[addable.length-1]);continue;}
-    break;}
-   /* lower chars if over: remove/swap longest first */
-   for(var g3=0;g3<120&&charsOf(tags)>498;g3++){
-    var longest=tags.slice(1).sort(function(a,b){return b.length-a.length})[0];
-    if(!longest)break;
-    if(tags.length>25){tags.splice(tags.indexOf(longest),1);continue;}
-    var shortestOut=poolList.filter(function(t){return tags.indexOf(t)<0})
-     .sort(function(a,b){return a.length-b.length})[0];
-    if(shortestOut&&shortestOut.length<longest.length){tags[tags.indexOf(longest)]=shortestOut;continue;}
-    break;}
-   /* after lowering, refill count/chars if needed */
-   if(tags.length<25||charsOf(tags)<480){
-    var byShort2=poolList.slice().sort(function(a,b){return a.length-b.length||score(b)-score(a)});
-    for(var i2=0;i2<byShort2.length&&tags.length<30;i2++){
-     if(tags.indexOf(byShort2[i2])<0&&charsOf(tags)+2+byShort2[i2].length<=498&&(tags.length<25||charsOf(tags)<480))tags.push(byShort2[i2]);}
-   }
-   return evaluate(tags);}
-  var constructions=[];
-  var orders=[
-   poolList.slice().sort(function(a,b){return a.length-b.length||score(b)-score(a)}),
-   poolList.slice(),
-   poolList.slice().sort(function(a,b){return score(b)-score(a)}),
-   poolList.slice().sort(function(a,b){return b.length-a.length||score(b)-score(a)})];
-  orders.forEach(function(order){
-   [25,26,27,28,29,30].forEach(function(target){
-    var tags=[best];
-    for(var i=0;i<order.length&&tags.length<target;i++){
-     if(tags.indexOf(order[i])<0)tags.push(order[i]);}
-    constructions.push(improve(tags));});});
-  constructions.sort(function(a,b){return a.dist-b.dist});
-  return constructions[0];}
+  var items=list.slice(1).filter(function(t,i,a){return a.indexOf(t)===i})
+   .sort(function(a,b){return score(b)-score(a)}).slice(0,140);
+  function tagValue(t){
+   var v=score(t);
+   ['youtube','video','bangla','tutorial','strategy','promotion','seo','digital','social','channel','tips','guide','beginners','growth','content'].forEach(function(w){
+    if((' '+t+' ').indexOf(' '+w+' ')>=0)v+=8;});
+   return v;}
+  /* exact DP: choose 25-30 tags, joined length 480-498, max relevance */
+  var MAXC=30,MAXS=498;
+  var dp=[];for(var c=0;c<=MAXC;c++){dp.push(new Array(MAXS+1).fill(null));}
+  dp[1][best.length]={value:tagValue(best)+100,node:{tag:best,prev:null}};
+  items.forEach(function(t){
+   for(var count=MAXC-1;count>=1;count--){
+    for(var sum=MAXS-t.length;sum>=0;sum--){
+     var cur=dp[count][sum];if(!cur)continue;
+     var ns=sum+t.length,nc=count+1;
+     var nv=cur.value+tagValue(t);
+     if(!dp[nc][ns]||nv>dp[nc][ns].value){
+      dp[nc][ns]={value:nv,node:{tag:t,prev:cur.node}};}}}});
+  var bestState=null;
+  for(var n=25;n<=30;n++){
+   for(var total=480;total<=498;total++){
+    var sumLen=total-2*(n-1);
+    if(sumLen<0||sumLen>MAXS)continue;
+    var st=dp[n][sumLen];
+    if(st&&(!bestState||st.value>bestState.value))bestState=st;}}
+  if(bestState){
+   var tags=[];var node=bestState.node;
+   while(node){tags.unshift(node.tag);node=node.prev;}
+   /* best first, rest by relevance */
+   tags=[best].concat(tags.filter(function(t){return t!==best})
+    .sort(function(a,b){return tagValue(b)-tagValue(a)}));
+   return {tags:tags,chars:tags.join(', ').length,ok:true,dist:0};}
+  /* fallback: shortest evidenced tags, honest ready=false if cannot fit */
+  var fb=[best].concat(items.slice().sort(function(a,b){return a.length-b.length}).slice(0,24));
+  var chars=fb.join(', ').length;
+  return {tags:fb,chars:chars,ok:fb.length>=25&&chars>=480&&chars<=498,dist:Math.abs(489-chars)};}
  var fit=fitTags(tagCands);
  if(!fit.ok){
   progress('ধাপ ৫/৫: Tag package ঠিক করতে আরো আসল keyword আনা হচ্ছে',tagPool.length+'টা relevant tag, আরো যাচাই চলছে');
