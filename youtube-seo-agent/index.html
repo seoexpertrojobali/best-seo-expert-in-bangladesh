@@ -3609,7 +3609,7 @@ window.runResearch=async function(){
   +'<p style="margin:6px 0 0;color:#555">Real research-এ অন্তত ৩০ সেকেন্ড লাগে — YouTube + Google autocomplete থেকে আসল keyword আনা হচ্ছে, fake variant নয়।</p></div>';}
  var coreWords=niche.split(' ').filter(function(w){return w.length>2});
  var pool={};
- try{var ck='ytRealPool:'+niche+'|'+intent;var cached=JSON.parse(localStorage.getItem(ck)||'null');
+ try{var ck='ytRealPool2:'+niche+'|'+intent;var cached=JSON.parse(localStorage.getItem(ck)||'null');
   if(cached&&Date.now()-cached.at<7*86400000)pool=cached.pool||{};}catch(e){} /* phrase -> {freq,rankSum,sources} */
  function addAll(list,source){(list||[]).forEach(function(p,i){p=norm(p);
   if(!p||p.length<3||p.length>70)return;
@@ -3701,18 +3701,19 @@ var r4=await batches(more,3,function(s){return suggest(s,'google')});
  }
  if(!cands.length){outEl.innerHTML='<p>কোনো verified keyword পাওয়া যায়নি — আবার try করুন। Fake result দেওয়া হয়নি।</p>';return;}
  var best=cands[0];
- try{localStorage.setItem('ytRealPool:'+niche+'|'+intent,JSON.stringify({at:Date.now(),pool:pool}));}catch(e){}
+ try{localStorage.setItem('ytRealPool2:'+niche+'|'+intent,JSON.stringify({at:Date.now(),pool:pool}));}catch(e){}
  /* tags: evidenced pool only, fit 25-30 / 480-498 */
  function makeTagPool(){return Object.keys(pool).filter(function(p){
   if(banned.some(function(b){return (' '+p+' ').indexOf(' '+b+' ')>=0&&niche.indexOf(b)<0}))return false;
   var words=p.split(' ');
   if(words.length>6)return false;
   /* tags may be broader than best keyword: meaningful word, or youtube/video with a topic word */
-  var tagJunk=['app','mix','subject','jobs','job','salary','meaning','definition','pdf','download','apk','login','near me','agency','company','course fee','admission','exam','question','mcq','syllabus','book','notes'];
+  var tagJunk=['app','mix','subject','jobs','job','salary','meaning','definition','pdf','download','apk','login','near me','agency','company','course fee','admission','exam','question','mcq','syllabus','book','notes','gaan','gana','music','value','share','trading','myopia','theory','english','ai','editing','ideas','expert','in 2026'];
   if(tagJunk.some(function(b){return (' '+p+' ').indexOf(' '+b+' ')>=0&&niche.indexOf(b)<0}))return false;
   var mHit=meaningfulWords.some(function(w){return p.indexOf(w)>=0});
   var topicHit=['seo','marketing','digital','social media','ads','advertising','promotion','branding','business','channel growth','views','subscribers','tutorial','bangla'].some(function(w){return p.indexOf(w)>=0});
-  return mHit||topicHit;})
+  var contextHit=['youtube','video','bangla','tutorial','strategy','promotion','ads','seo','digital','social','channel','views','subscribers','business','branding','tips','guide','beginners','growth','lead','email','content','online','facebook','instagram'].some(function(w){return (' '+p+' ').indexOf(' '+w+' ')>=0||p.indexOf(w+' ')===0});
+  return (mHit||topicHit)&&contextHit;})
   .sort(function(a,b){return score(b)-score(a)});}
  var tagPool=makeTagPool();
  var tagCands=[best].concat(tagPool.filter(function(c){return c!==best}));
