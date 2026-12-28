@@ -3632,7 +3632,9 @@ window.runResearch=async function(){
  progress('ধাপ ৩.৫/৫: Short keyword seed — ছোট tag খোঁজা হচ্ছে',Object.keys(pool).length+'টা keyword');
  var shortSeeds=[];
  var mw0=coreWords.filter(function(w){return ['youtube','video','channel','online','bangla','tutorial'].indexOf(w)<0}).join(' ')||niche;
- shortSeeds.push('youtube '+mw0,mw0+' youtube','video '+mw0,mw0+' video',mw0+' bangla',mw0+' bangla tutorial');
+ shortSeeds.push('youtube '+mw0,mw0+' youtube','video '+mw0,mw0+' video',mw0+' bangla',mw0+' bangla tutorial',
+  'digital '+mw0,'social media '+mw0,'content '+mw0,'online '+mw0,'youtube seo','video seo','bangla tutorial',
+  'digital marketing bangla','seo bangla','youtube tips','channel growth','youtube growth','video promotion');
  'aeimst'.split('').forEach(function(l){shortSeeds.push(mw0+' '+l)});
  var rShort=await batches(shortSeeds,3,function(s){return suggest(s,'youtube')});
  rShort.forEach(function(l){addAll(l,'youtube-short')});
@@ -3719,8 +3721,10 @@ var r4=await batches(more,3,function(s){return suggest(s,'google')});
  var tagPool=makeTagPool();
  var tagCands=[best].concat(tagPool.filter(function(c){return c!==best}));
  function fitTags(list){
-  var items=list.slice(1).filter(function(t,i,a){return a.indexOf(t)===i})
-   .sort(function(a,b){return score(b)-score(a)}).slice(0,140);
+  var uniq=list.slice(1).filter(function(t,i,a){return a.indexOf(t)===i});
+  var byScore=uniq.slice().sort(function(a,b){return score(b)-score(a)}).slice(0,100);
+  var byShort=uniq.slice().sort(function(a,b){return a.length-b.length||score(b)-score(a)}).slice(0,80);
+  var items=byScore.concat(byShort.filter(function(t){return byScore.indexOf(t)<0}));
   function tagValue(t){
    var v=score(t);
    ['youtube','video','bangla','tutorial','strategy','promotion','seo','digital','social','channel','tips','guide','beginners','growth','content'].forEach(function(w){
@@ -3761,7 +3765,7 @@ var r4=await batches(more,3,function(s){return suggest(s,'google')});
   progress('ধাপ ৫/৫: Tag package ঠিক করতে আরো আসল keyword আনা হচ্ছে',tagPool.length+'টা relevant tag, আরো যাচাই চলছে');
   var extraSeeds=[];
   var mw=meaningfulWords.join(' ')||niche;
-  [best,'youtube '+mw,mw+' bangla',niche+' tutorial'].forEach(function(base){
+  [best,'youtube '+mw,mw+' bangla',niche+' tutorial','digital '+mw,'youtube seo','bangla tutorial','channel growth'].forEach(function(base){
    'abcdefghikmst'.split('').forEach(function(l){extraSeeds.push(base+' '+l)});});
   var rExtra=await batches(extraSeeds,3,function(s){return suggest(s,'youtube')});
   rExtra.forEach(function(l){addAll(l,'youtube-extra')});
