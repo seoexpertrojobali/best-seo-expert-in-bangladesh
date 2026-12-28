@@ -3577,10 +3577,19 @@ function jsonp(url,timeout){return new Promise(function(res){
  sc.onerror=function(){finish([])};
  sc.src=url+(url.indexOf('?')>=0?'&':'?')+'jsonp='+cb;
  document.head.appendChild(sc);});}
-function suggest(seed,client){
+async function suggest(seed,client){
  var q=encodeURIComponent(seed);
- if(client==='google')return jsonp('https://suggestqueries.google.com/complete/search?client=firefox&q='+q);
- return jsonp('https://suggestqueries.google.com/complete/search?client=youtube&ds=yt&q='+q);}
+ var urls=client==='google'
+  ?['https://suggestqueries.google.com/complete/search?client=firefox&q='+q,
+    'https://suggestqueries.google.com/complete/search?client=youtube&ds=yt&q='+q]
+  :['https://suggestqueries.google.com/complete/search?client=youtube&ds=yt&q='+q,
+    'https://suggestqueries.google.com/complete/search?client=firefox&q='+q];
+ for(var attempt=0;attempt<3;attempt++){
+  var r=await jsonp(urls[attempt%urls.length],4500);
+  if(r&&r.length)return r;
+  await sleep(700+attempt*700);
+ }
+ return [];}
 async function batches(items,size,fn){var out=[];for(var i=0;i<items.length;i+=size){
  var part=await Promise.all(items.slice(i,i+size).map(fn));out=out.concat(part);}return out;}
 function sleep(ms){return new Promise(function(r){setTimeout(r,ms)})}
@@ -3677,6 +3686,18 @@ window.runResearch=async function(){
   progress('ধাপ ৫/৫: আরো যাচাই চলছে (real research)',Object.keys(pool).length+'টা keyword, best এখন: '+(cands[0]||'—'));
   if(Date.now()-start>=30000)break;
   await sleep(1200);
+ }
+ if(!cands.length){
+  /* recovery: wider real seeds, both sources, before giving up */
+  progress('ধাপ ৫/৫: Source খালি দিয়েছে — আরো seed দিয়ে আবার খোঁজা হচ্ছে','Fake result দেওয়া হবে না');
+  var mw2=meaningfulWords.join(' ')||niche;
+  var recSeeds=[niche,niche+' bangla',niche+' tutorial','youtube '+mw2,mw2+' youtube','video '+mw2,mw2+' video',mw2+' bangla tutorial',mw2+' strategy',mw2+' tips'];
+  letters.forEach(function(l){recSeeds.push(niche+' '+l);recSeeds.push('youtube '+mw2+' '+l);});
+  var rRec=await batches(recSeeds,4,function(s){return suggest(s,'youtube')});
+  rRec.forEach(function(l){addAll(l,'youtube-recovery')});
+  var rRecG=await batches(recSeeds.slice(0,40),4,function(s){return suggest(s,'google')});
+  rRecG.forEach(function(l){addAll(l,'google-recovery')});
+  cands=Object.keys(pool).filter(relevant).filter(function(p){return p!==niche&&(!intent||p!==niche+' '+intent)}).sort(function(a,b){return score(b)-score(a)});
  }
  if(!cands.length){outEl.innerHTML='<p>কোনো verified keyword পাওয়া যায়নি — আবার try করুন। Fake result দেওয়া হয়নি।</p>';return;}
  var best=cands[0];
