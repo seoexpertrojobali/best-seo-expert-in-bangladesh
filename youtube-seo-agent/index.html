@@ -3584,8 +3584,8 @@ async function suggest(seed,client){
     'https://suggestqueries.google.com/complete/search?client=youtube&ds=yt&q='+q]
   :['https://suggestqueries.google.com/complete/search?client=youtube&ds=yt&q='+q,
     'https://suggestqueries.google.com/complete/search?client=firefox&q='+q];
- for(var attempt=0;attempt<3;attempt++){
-  var r=await jsonp(urls[attempt%urls.length],4500);
+ for(var attempt=0;attempt<2;attempt++){
+  var r=await jsonp(urls[attempt%urls.length],6000);
   if(r&&r.length)return r;
   await sleep(700+attempt*700);
  }
@@ -3608,33 +3608,33 @@ window.runResearch=async function(){
   +'<p style="margin:0">'+esc(step)+'</p><p style="margin:6px 0 0;color:#555">'+esc(detail||'')+'</p>'
   +'<p style="margin:6px 0 0;color:#555">Real research-এ অন্তত ৩০ সেকেন্ড লাগে — YouTube + Google autocomplete থেকে আসল keyword আনা হচ্ছে, fake variant নয়।</p></div>';}
  var coreWords=niche.split(' ').filter(function(w){return w.length>2});
- var pool={}; /* phrase -> {freq,rankSum,sources} */
+ var pool={};
+ try{var ck='ytRealPool:'+niche+'|'+intent;var cached=JSON.parse(localStorage.getItem(ck)||'null');
+  if(cached&&Date.now()-cached.at<7*86400000)pool=cached.pool||{};}catch(e){} /* phrase -> {freq,rankSum,sources} */
  function addAll(list,source){(list||[]).forEach(function(p,i){p=norm(p);
   if(!p||p.length<3||p.length>70)return;
   if(!pool[p])pool[p]={freq:0,rankSum:0,sources:{}};
   pool[p].freq++;pool[p].rankSum+=i;pool[p].sources[source]=1;});}
  progress('ধাপ ১/৫: Niche seed থেকে YouTube autocomplete আনা হচ্ছে',niche);
  var seeds=[niche,niche+' bangla',niche+' tutorial',niche+' for beginners',
-  niche+' step by step','how to '+niche,niche+' guide',niche+' tips',
-  niche+' free',niche+' 2026',niche+' course',niche+' examples',
-  niche+' checklist',niche+' strategy',niche+' tools',niche+' explained'];
+  'how to '+niche,niche+' strategy',niche+' tips',niche+' step by step'];
  if(intent&&niche.indexOf(intent)<0)seeds.unshift(niche+' '+intent);
- var r1=await batches(seeds,4,function(s){return suggest(s,'youtube')});
+ var r1=await batches(seeds,3,function(s){return suggest(s,'youtube')});
  r1.forEach(function(l){addAll(l,'youtube')});
  progress('ধাপ ২/৫: Google autocomplete দিয়ে যাচাই হচ্ছে',Object.keys(pool).length+'টা আসল keyword পাওয়া গেছে');
- var r2=await batches(seeds.slice(0,10),4,function(s){return suggest(s,'google')});
+ var r2=await batches(seeds.slice(0,5),3,function(s){return suggest(s,'google')});
  r2.forEach(function(l){addAll(l,'google')});
  progress('ধাপ ৩/৫: Alphabet expansion (a–z) — লুকানো keyword খোঁজা হচ্ছে',Object.keys(pool).length+'টা keyword');
  var letters='abcdefghijklmnopqrstuvwxyz'.split('');
- var alphaSeeds=letters.map(function(l){return niche+' '+l});
- var r3=await batches(alphaSeeds,4,function(s){return suggest(s,'youtube')});
+ var alphaSeeds='abcdefghikmst'.split('').map(function(l){return niche+' '+l});
+ var r3=await batches(alphaSeeds,3,function(s){return suggest(s,'youtube')});
  r3.forEach(function(l){addAll(l,'youtube-alpha')});
  progress('ধাপ ৩.৫/৫: Short keyword seed — ছোট tag খোঁজা হচ্ছে',Object.keys(pool).length+'টা keyword');
  var shortSeeds=[];
- coreWords.forEach(function(w){shortSeeds.push(w);letters.forEach(function(l){shortSeeds.push(w+' '+l)})});
- if(coreWords.length>1){var pair=coreWords.slice(0,2).join(' ');shortSeeds.push(pair);
-  letters.forEach(function(l){shortSeeds.push(pair+' '+l)})}
- var rShort=await batches(shortSeeds,6,function(s){return suggest(s,'youtube')});
+ var mw0=coreWords.filter(function(w){return ['youtube','video','channel','online','bangla','tutorial'].indexOf(w)<0}).join(' ')||niche;
+ shortSeeds.push('youtube '+mw0,mw0+' youtube','video '+mw0,mw0+' video',mw0+' bangla',mw0+' bangla tutorial');
+ 'aeimst'.split('').forEach(function(l){shortSeeds.push(mw0+' '+l)});
+ var rShort=await batches(shortSeeds,3,function(s){return suggest(s,'youtube')});
  rShort.forEach(function(l){addAll(l,'youtube-short')});
  progress('ধাপ ৪/৫: Competitor video যাচাই হচ্ছে',Object.keys(pool).length+'টা keyword থেকে best বাছা হবে');
  var compText='Competitor analysis: public source থেকে এখন data পাওয়া যায়নি (honest fallback) — invented number দেওয়া হয়নি।';
@@ -3679,8 +3679,8 @@ window.runResearch=async function(){
  /* honour minimum real-research time with more alphabet work on top candidate */
  while(Date.now()-start<30000&&cands.length){
   var topCore=cands[0].split(' ').slice(0,2).join(' ');
-  var more=letters.slice(0,13).map(function(l){return topCore+' '+l});
-  var r4=await batches(more,4,function(s){return suggest(s,'google')});
+  var more='aeimst'.split('').map(function(l){return topCore+' '+l});
+var r4=await batches(more,3,function(s){return suggest(s,'google')});
   r4.forEach(function(l){addAll(l,'google-alpha')});
   cands=Object.keys(pool).filter(relevant).filter(function(p){return p!==niche&&(!intent||p!==niche+' '+intent)}).sort(function(a,b){return score(b)-score(a)});
   progress('ধাপ ৫/৫: আরো যাচাই চলছে (real research)',Object.keys(pool).length+'টা keyword, best এখন: '+(cands[0]||'—'));
@@ -3692,15 +3692,16 @@ window.runResearch=async function(){
   progress('ধাপ ৫/৫: Source খালি দিয়েছে — আরো seed দিয়ে আবার খোঁজা হচ্ছে','Fake result দেওয়া হবে না');
   var mw2=meaningfulWords.join(' ')||niche;
   var recSeeds=[niche,niche+' bangla',niche+' tutorial','youtube '+mw2,mw2+' youtube','video '+mw2,mw2+' video',mw2+' bangla tutorial',mw2+' strategy',mw2+' tips'];
-  letters.forEach(function(l){recSeeds.push(niche+' '+l);recSeeds.push('youtube '+mw2+' '+l);});
-  var rRec=await batches(recSeeds,4,function(s){return suggest(s,'youtube')});
+  'abcdefghikmst'.split('').forEach(function(l){recSeeds.push(niche+' '+l);});
+  var rRec=await batches(recSeeds,3,function(s){return suggest(s,'youtube')});
   rRec.forEach(function(l){addAll(l,'youtube-recovery')});
-  var rRecG=await batches(recSeeds.slice(0,40),4,function(s){return suggest(s,'google')});
+  var rRecG=await batches(recSeeds.slice(0,20),3,function(s){return suggest(s,'google')});
   rRecG.forEach(function(l){addAll(l,'google-recovery')});
   cands=Object.keys(pool).filter(relevant).filter(function(p){return p!==niche&&(!intent||p!==niche+' '+intent)}).sort(function(a,b){return score(b)-score(a)});
  }
  if(!cands.length){outEl.innerHTML='<p>কোনো verified keyword পাওয়া যায়নি — আবার try করুন। Fake result দেওয়া হয়নি।</p>';return;}
  var best=cands[0];
+ try{localStorage.setItem('ytRealPool:'+niche+'|'+intent,JSON.stringify({at:Date.now(),pool:pool}));}catch(e){}
  /* tags: evidenced pool only, fit 25-30 / 480-498 */
  function makeTagPool(){return Object.keys(pool).filter(function(p){
   return relevant(p)&&p.split(' ').length<=7;})
@@ -3775,11 +3776,11 @@ window.runResearch=async function(){
   progress('ধাপ ৫/৫: Tag package ঠিক করতে আরো আসল keyword আনা হচ্ছে',tagPool.length+'টা relevant tag, আরো যাচাই চলছে');
   var extraSeeds=[];
   var mw=meaningfulWords.join(' ')||niche;
-  [best,niche+' bangla',niche+' tutorial',mw,'youtube '+mw,mw+' youtube','video '+mw,mw+' video',mw+' bangla','youtube '+mw+' bangla'].forEach(function(base){
-   letters.forEach(function(l){extraSeeds.push(base+' '+l)});});
-  var rExtra=await batches(extraSeeds,6,function(s){return suggest(s,'youtube')});
+  [best,'youtube '+mw,mw+' bangla',niche+' tutorial'].forEach(function(base){
+   'abcdefghikmst'.split('').forEach(function(l){extraSeeds.push(base+' '+l)});});
+  var rExtra=await batches(extraSeeds,3,function(s){return suggest(s,'youtube')});
   rExtra.forEach(function(l){addAll(l,'youtube-extra')});
-  var rExtraG=await batches(extraSeeds.slice(0,52),6,function(s){return suggest(s,'google')});
+  var rExtraG=await batches(extraSeeds.slice(0,26),3,function(s){return suggest(s,'google')});
   rExtraG.forEach(function(l){addAll(l,'google-extra')});
   tagPool=makeTagPool();
   tagCands=[best].concat(tagPool.filter(function(c){return c!==best}));
