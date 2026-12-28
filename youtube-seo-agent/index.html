@@ -3704,7 +3704,13 @@ var r4=await batches(more,3,function(s){return suggest(s,'google')});
  try{localStorage.setItem('ytRealPool:'+niche+'|'+intent,JSON.stringify({at:Date.now(),pool:pool}));}catch(e){}
  /* tags: evidenced pool only, fit 25-30 / 480-498 */
  function makeTagPool(){return Object.keys(pool).filter(function(p){
-  return relevant(p)&&p.split(' ').length<=7;})
+  if(banned.some(function(b){return (' '+p+' ').indexOf(' '+b+' ')>=0&&niche.indexOf(b)<0}))return false;
+  var words=p.split(' ');
+  if(words.length>6)return false;
+  /* tags may be broader than best keyword: meaningful word, or youtube/video with a topic word */
+  var mHit=meaningfulWords.some(function(w){return p.indexOf(w)>=0});
+  var topicHit=['seo','marketing','digital','social media','ads','advertising','promotion','branding','business','channel growth','views','subscribers','tutorial','bangla'].some(function(w){return p.indexOf(w)>=0});
+  return mHit||topicHit;})
   .sort(function(a,b){return score(b)-score(a)});}
  var tagPool=makeTagPool();
  var tagCands=[best].concat(tagPool.filter(function(c){return c!==best}));
@@ -3745,17 +3751,21 @@ var r4=await batches(more,3,function(s){return suggest(s,'google')});
     var addable=byShort.filter(function(t){return tags.indexOf(t)<0&&cur+2+t.length<=498});
     if(tags.length<30&&addable.length){tags.push(addable[addable.length-1]);continue;}
     break;}
-   /* lower chars if over, keeping count */
-   for(var g3=0;g3<80&&charsOf(tags)>498;g3++){
-    var cur2=charsOf(tags);var bestDown=null;
-    tags.slice(1).forEach(function(inT){
-     poolList.forEach(function(outT){
-      if(tags.indexOf(outT)>=0)return;
-      var loss=inT.length-outT.length;
-      if(loss>0&&(!bestDown||loss<bestDown.loss))bestDown={inT:inT,outT:outT,loss:loss};});});
-    if(bestDown)tags[tags.indexOf(bestDown.inT)]=bestDown.outT;
-    else if(tags.length>25)tags.splice(tags.length-1,1);
-    else break;}
+   /* lower chars if over: remove/swap longest first */
+   for(var g3=0;g3<120&&charsOf(tags)>498;g3++){
+    var longest=tags.slice(1).sort(function(a,b){return b.length-a.length})[0];
+    if(!longest)break;
+    if(tags.length>25){tags.splice(tags.indexOf(longest),1);continue;}
+    var shortestOut=poolList.filter(function(t){return tags.indexOf(t)<0})
+     .sort(function(a,b){return a.length-b.length})[0];
+    if(shortestOut&&shortestOut.length<longest.length){tags[tags.indexOf(longest)]=shortestOut;continue;}
+    break;}
+   /* after lowering, refill count/chars if needed */
+   if(tags.length<25||charsOf(tags)<480){
+    var byShort2=poolList.slice().sort(function(a,b){return a.length-b.length||score(b)-score(a)});
+    for(var i2=0;i2<byShort2.length&&tags.length<30;i2++){
+     if(tags.indexOf(byShort2[i2])<0&&charsOf(tags)+2+byShort2[i2].length<=498&&(tags.length<25||charsOf(tags)<480))tags.push(byShort2[i2]);}
+   }
    return evaluate(tags);}
   var constructions=[];
   var orders=[
