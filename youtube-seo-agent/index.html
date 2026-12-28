@@ -3687,41 +3687,74 @@ window.runResearch=async function(){
  var tagPool=makeTagPool();
  var tagCands=[best].concat(tagPool.filter(function(c){return c!==best}));
  function fitTags(list){
-  var bestFit=null;
-  for(var trial=0;trial<1600;trial++){
-   var tags=[best];var shuffled=list.slice(1);
-   /* deterministic pseudo-shuffle by trial */
-   var mode=trial%4;
-   if(mode===0)shuffled=list.slice(1);
-   else if(mode===1)shuffled.sort(function(a,b){return a.length-b.length||score(b)-score(a)});
-   else if(mode===2)shuffled.sort(function(a,b){return b.length-a.length||score(b)-score(a)});
-   else shuffled.sort(function(a,b){return (score(b)/(b.length+8)+((b.length*13+trial*29)%7))-(score(a)/(a.length+8)+((a.length*13+trial*29)%7))});
-   for(var i=0;i<shuffled.length&&tags.length<30;i++){
-    var t=shuffled[i];if(tags.indexOf(t)>=0)continue;
-    var len=tags.join(', ').length+2+t.length;
-    if(len<=498)tags.push(t);}
-   /* swap short tags for longer evidenced ones until chars in range */
-   for(var sw=0;sw<60&&tags.join(', ').length<480;sw++){
-    var cur=tags.join(', ').length;var improved=false;
-    var sortedIn=tags.slice(1).sort(function(a,b){return a.length-b.length});
-    for(var ii=0;ii<sortedIn.length&&!improved;ii++){
-     for(var jj=0;jj<shuffled.length;jj++){
-      var cand=shuffled[jj];
-      if(tags.indexOf(cand)>=0)continue;
-      var gain=cand.length-sortedIn[ii].length;
-      if(gain>0&&cur+gain<=498){tags[tags.indexOf(sortedIn[ii])]=cand;improved=true;break;}}}
-    if(!improved)break;}
-   var chars=tags.join(', ').length;
+  var poolList=list.slice(1);
+  function charsOf(tags){return tags.join(', ').length;}
+  function evaluate(tags){
+   var chars=charsOf(tags);
    var ok=tags.length>=25&&tags.length<=30&&chars>=480&&chars<=498;
-   var dist=ok?0:(Math.abs(489-chars)+Math.max(0,25-tags.length)*30);
-   if(!bestFit||dist<bestFit.dist)bestFit={tags:tags,chars:chars,ok:ok,dist:dist};
-   if(ok)break;}
-  return bestFit;}
+   var dist=ok?0:(Math.abs(489-chars)+Math.max(0,25-tags.length)*40+Math.max(0,tags.length-30)*40);
+   return {tags:tags.slice(),chars:chars,ok:ok,dist:dist};}
+  function improve(tags){
+   tags=tags.slice();
+   /* reach 25 tags first with shortest evidenced tags */
+   var byShort=poolList.slice().sort(function(a,b){return a.length-b.length||score(b)-score(a)});
+   for(var i=0;i<byShort.length&&tags.length<25;i++){
+    if(tags.indexOf(byShort[i])<0&&charsOf(tags)+2+byShort[i].length<=498)tags.push(byShort[i]);}
+   /* if still under 25, swap a long tag for two short ones */
+   for(var guard=0;guard<40&&tags.length<25;guard++){
+    var sortedIn=tags.slice(1).sort(function(a,b){return b.length-a.length});
+    var done=false;
+    for(var ii=0;ii<sortedIn.length&&!done;ii++){
+     var shorts=byShort.filter(function(t){return tags.indexOf(t)<0});
+     for(var a=0;a<shorts.length&&!done;a++)for(var b=a+1;b<shorts.length;b++){
+      var trial=tags.filter(function(t){return t!==sortedIn[ii]}).concat([shorts[a],shorts[b]]);
+      if(charsOf(trial)<=498){tags=trial;done=true;break;}}}
+    if(!done)break;}
+   /* raise chars into 480-498 with smallest-gain swaps */
+   for(var g2=0;g2<80&&charsOf(tags)<480;g2++){
+    var cur=charsOf(tags);var bestSwap=null;
+    tags.slice(1).forEach(function(inT){
+     poolList.forEach(function(outT){
+      if(tags.indexOf(outT)>=0)return;
+      var gain=outT.length-inT.length;
+      if(gain>0&&cur+gain<=498&&(!bestSwap||gain<bestSwap.gain))bestSwap={inT:inT,outT:outT,gain:gain};});});
+    if(bestSwap){tags[tags.indexOf(bestSwap.inT)]=bestSwap.outT;continue;}
+    /* no swap fits: add a tag if count allows */
+    var addable=byShort.filter(function(t){return tags.indexOf(t)<0&&cur+2+t.length<=498});
+    if(tags.length<30&&addable.length){tags.push(addable[addable.length-1]);continue;}
+    break;}
+   /* lower chars if over, keeping count */
+   for(var g3=0;g3<80&&charsOf(tags)>498;g3++){
+    var cur2=charsOf(tags);var bestDown=null;
+    tags.slice(1).forEach(function(inT){
+     poolList.forEach(function(outT){
+      if(tags.indexOf(outT)>=0)return;
+      var loss=inT.length-outT.length;
+      if(loss>0&&(!bestDown||loss<bestDown.loss))bestDown={inT:inT,outT:outT,loss:loss};});});
+    if(bestDown)tags[tags.indexOf(bestDown.inT)]=bestDown.outT;
+    else if(tags.length>25)tags.splice(tags.length-1,1);
+    else break;}
+   return evaluate(tags);}
+  var constructions=[];
+  var orders=[
+   poolList.slice().sort(function(a,b){return a.length-b.length||score(b)-score(a)}),
+   poolList.slice(),
+   poolList.slice().sort(function(a,b){return score(b)-score(a)}),
+   poolList.slice().sort(function(a,b){return b.length-a.length||score(b)-score(a)})];
+  orders.forEach(function(order){
+   [25,26,27,28,29,30].forEach(function(target){
+    var tags=[best];
+    for(var i=0;i<order.length&&tags.length<target;i++){
+     if(tags.indexOf(order[i])<0)tags.push(order[i]);}
+    constructions.push(improve(tags));});});
+  constructions.sort(function(a,b){return a.dist-b.dist});
+  return constructions[0];}
  var fit=fitTags(tagCands);
  if(!fit.ok){
   progress('ধাপ ৫/৫: Tag package ঠিক করতে আরো আসল keyword আনা হচ্ছে',tagPool.length+'টা relevant tag, আরো যাচাই চলছে');
   var extraSeeds=[];
-  [best,niche+' bangla',niche+' tutorial',meaningfulWords.join(' ')||niche].forEach(function(base){
+  var mw=meaningfulWords.join(' ')||niche;
+  [best,niche+' bangla',niche+' tutorial',mw,'youtube '+mw,mw+' youtube','video '+mw,mw+' video',mw+' bangla','youtube '+mw+' bangla'].forEach(function(base){
    letters.forEach(function(l){extraSeeds.push(base+' '+l)});});
   var rExtra=await batches(extraSeeds,6,function(s){return suggest(s,'youtube')});
   rExtra.forEach(function(l){addAll(l,'youtube-extra')});
