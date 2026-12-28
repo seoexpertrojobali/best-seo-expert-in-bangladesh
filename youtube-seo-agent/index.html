@@ -3708,6 +3708,8 @@ var r4=await batches(more,3,function(s){return suggest(s,'google')});
   var words=p.split(' ');
   if(words.length>6)return false;
   /* tags may be broader than best keyword: meaningful word, or youtube/video with a topic word */
+  var tagJunk=['app','mix','subject','jobs','job','salary','meaning','definition','pdf','download','apk','login','near me','agency','company','course fee','admission','exam','question','mcq','syllabus','book','notes'];
+  if(tagJunk.some(function(b){return (' '+p+' ').indexOf(' '+b+' ')>=0&&niche.indexOf(b)<0}))return false;
   var mHit=meaningfulWords.some(function(w){return p.indexOf(w)>=0});
   var topicHit=['seo','marketing','digital','social media','ads','advertising','promotion','branding','business','channel growth','views','subscribers','tutorial','bangla'].some(function(w){return p.indexOf(w)>=0});
   return mHit||topicHit;})
