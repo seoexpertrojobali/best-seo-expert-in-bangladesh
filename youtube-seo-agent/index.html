@@ -3824,14 +3824,14 @@ var r4=await batches(more,3,function(s){return suggest(s,'google')});
   +'Fake/generated keyword নেই।';
  /* thumbnail: real AI person + bold overlay text */
  var mood='deep curiosity, jaw slightly dropped, staring amazed at camera, pointing';var moodKey='curiosity';
- var low=(best+' '+title+' '+desc).toLowerCase();
- if(/earn|income|money|success|grow|sale|profit|result|win/.test(low)){moodKey='joy';mood='pure joy and excitement, big happy laugh, eyes shining, pointing up in celebration';}
- else if(/mistake|fail|problem|error|stop|warning|danger|loss|drop/.test(low)){moodKey='shock';mood='shocked and worried, jaw dropped, hands on cheeks, staring in disbelief';}
+ /* emotion from subject only: Best Keyword + Title, never description template words */
+ var low=(best+' '+title).toLowerCase();
+ if(/mistake|fail|problem|error|stop|warning|danger|loss|drop|secret|hidden|unknown|mystery|surprise|scam|fraud|hacked|banned|penalty/.test(low)){moodKey='shock';mood='shocked and worried, jaw dropped, hands on cheeks, staring in disbelief';}
+ else if(/sad|cry|pain|suffer|hard|struggle|alone|depression|anxiety/.test(low)){moodKey='sad';mood='deep sadness and pain, emotional crying, tears in eyes, heartbroken expression';}
  else if(/love|heart|care|family|mother|baby|romance/.test(low)){moodKey='joy';mood='warm love and affection, soft emotional smile, teary happy eyes, hand on heart';}
- else if(/sad|cry|pain|suffer|hard|struggle|alone/.test(low)){moodKey='sad';mood='deep sadness and pain, emotional crying, tears in eyes, heartbroken expression';}
- else if(/secret|hidden|unknown|mystery|surprise/.test(low)){moodKey='shock';mood='amazed disbelief, mouth wide open staring, eyebrows raised high';}
- else if(/seo|research|analysis|strategy|marketing|keyword/.test(low)){moodKey='shock';mood='intense focused curiosity mixed with amazement, jaw dropped staring, pointing at camera';}
- else if(/easy|free|simple|tips|guide|tutorial|learn/.test(low)){moodKey='joy';mood='happy relief and delight, bright smile, excited pointing, eyes wide with wonder';}
+ else if(/earn|income|money|success|profit|win|sale|sell|client|order/.test(low)){moodKey='joy';mood='pure joy and excitement, big happy laugh, eyes shining, pointing up in celebration';}
+ else if(/seo|research|analysis|strategy|marketing|keyword|algorithm|growth|lead|email|ads|promotion|branding/.test(low)){moodKey='curiosity';mood='intense focused curiosity, eyebrows raised, staring amazed, pointing at camera, thinking deeply';}
+ else if(/easy|free|simple|tips|guide|tutorial|learn|beginner/.test(low)){moodKey='joy';mood='happy relief and delight, bright smile, excited pointing, eyes wide with wonder';}
  var prompt='Create a viral 16:9 YouTube thumbnail image based on the keyword: '+best
   +'. Feature exactly ONE single real person, only one face in the whole image, close-up ONLY on the right half of the frame, face large, left half is empty dark background with absolutely no person and no face, with '
   +mood+', intense exaggerated facial expression matching the topic. Place 1-2 relevant objects related to '
