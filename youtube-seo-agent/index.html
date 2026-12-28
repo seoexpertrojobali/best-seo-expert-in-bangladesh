@@ -3710,7 +3710,7 @@ var r4=await batches(more,3,function(s){return suggest(s,'google')});
   var words=p.split(' ');
   if(words.length>6)return false;
   /* tags may be broader than best keyword: meaningful word, or youtube/video with a topic word */
-  var tagJunk=['app','mix','subject','jobs','job','salary','meaning','definition','pdf','download','apk','login','near me','agency','company','course fee','admission','exam','question','mcq','syllabus','book','notes','gaan','gana','music','value','share','trading','myopia','theory','english','ai','editing','ideas','expert','in 2026','dj','boy','sobi','cinema','store','guy','ki','tv','movie','song','natok','funny','vlog','status','download','free download'];
+  var tagJunk=['app','mix','subject','jobs','job','salary','meaning','definition','pdf','download','apk','login','near me','agency','company','course fee','admission','exam','question','mcq','syllabus','book','notes','gaan','gana','music','value','share','trading','myopia','theory','english','ai','editing','ideas','expert','in 2026','dj','boy','sobi','cinema','store','guy','ki','tv','math','seoul','soe','99','image seo','movie','song','natok','funny','vlog','status','download','free download'];
   if(tagJunk.some(function(b){return (' '+p+' ').indexOf(' '+b+' ')>=0&&niche.indexOf(b)<0}))return false;
   if(/\bmarket\b/.test(p)&&p.indexOf('marketing')<0)return false;
   var mHit=meaningfulWords.some(function(w){return p.indexOf(w)>=0});
